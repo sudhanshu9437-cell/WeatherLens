@@ -1,145 +1,118 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Weather Lens</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="./style2.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather Lens</title>
+  <meta name="description" content="Live weather for wherever you are: current conditions, the next 24 hours, a 10-day forecast, air quality and more.">
+  <meta name="theme-color" content="#1d3a63">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='24' cy='24' r='12' fill='%23FFC83D'/%3E%3Cpath fill='%23fff' d='M19 52h27a9 9 0 0 0 .9-17.96a13 13 0 0 0-25.2-2.6A10 10 0 0 0 19 52z'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://api.open-meteo.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="m-0 p-0 min-h-screen bg-no-repeat bg-cover text-white overflow-x-hidden">
+<body>
+  <!-- living background -->
+  <div id="sky" class="sky" aria-hidden="true"></div>
+  <div id="decor" class="decor" aria-hidden="true"></div>
+  <canvas id="fx" class="fx" aria-hidden="true"></canvas>
+  <div id="flash" class="flash" aria-hidden="true"></div>
 
-    <div class="flex flex-col items-center px-4">
-        <h1 id="weather" class="text-4xl md:text-5xl text-white text-center font-sans py-5">Weather Lens</h1>
-        <form action="" class="search-bar flex justify-center mt-2.5 w-full max-w-xl items-center rounded-full px-5 py-1 bg-white/20">
-            <input
-                type="text"
-                id="city"
-                placeholder="Enter city name"
-                autocomplete="off"
-                class="flex-1 border-0 outline-none px-2.5 py-2.5 text-lg md:text-xl bg-transparent text-white">
-            <button type="submit" id="submit" class="border-0 bg-transparent cursor-pointer">
-                <i class="fa-solid fa-magnifying-glass text-white text-xl"></i>
-            </button>
-        </form>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Weather Lens home">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="24" cy="22" r="11" fill="#FFC83D"/><path fill="#fff" d="M19 52h27a9 9 0 0 0 .9-17.96a13 13 0 0 0-25.2-2.6A10 10 0 0 0 19 52z"/></svg>
+      <span>Weather Lens</span>
+    </a>
+
+    <form id="search-form" class="search" role="search" autocomplete="off">
+      <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search-input" type="search" placeholder="Search any city in the world…"
+             aria-label="Search for a city" role="combobox" aria-autocomplete="list"
+             aria-expanded="false" aria-controls="suggestions" spellcheck="false">
+      <span class="search-spinner" aria-hidden="true"></span>
+      <button type="button" id="locate-btn" class="icon-btn" aria-pressed="false" title="Follow my live location" aria-label="Follow my live location">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>
+      </button>
+      <ul id="suggestions" class="suggestions" role="listbox" aria-label="Matching cities" hidden></ul>
+    </form>
+
+    <div class="unit-toggle" role="group" aria-label="Units">
+      <button type="button" data-units="metric">°C</button>
+      <button type="button" data-units="imperial">°F</button>
     </div>
+  </header>
 
-    <div class="flex flex-col md:flex-row justify-center items-center mt-5 data-gap mx-5 mb-10">
+  <main id="main" class="layout" aria-busy="true">
+    <!-- left column: current conditions + next 24 hours -->
+    <div class="col-main">
+      <section class="card hero" aria-labelledby="place-name">
+        <div class="hero-top">
+          <div class="hero-place">
+            <h1 id="place-name" class="place"><span class="skeleton" style="width:9ch">&nbsp;</span></h1>
+            <p id="place-sub" class="place-sub"></p>
+          </div>
+          <div class="hero-chips">
+            <span id="live-badge" class="chip chip--live" hidden><i></i>Live location</span>
+            <span id="daynight" class="chip" hidden></span>
+          </div>
+        </div>
+        <p id="local-time" class="clock"></p>
 
-        <div class="place mt-10 md:mt-20 flex flex-col items-center" id="place">
-            <div id="location-container" class="flex items-center flex-wrap justify-center">
-                <i id="location-icon" class="fa-solid fa-location-dot mr-2.5 text-2xl md:text-3xl bg-transparent text-white"></i>
-                <div id="city-name" class="text-4xl md:text-6xl mb-0" style="font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;">ROURKELA</div>
-                <div id="country" class="text-2xl md:text-3xl p-2 mt-2 md:mt-5" style="color:rgba(245,245,245,0.748);font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;">IN</div>
-            </div>
-            <p id="date-time" class="text-lg md:text-xl mt-1 text-center" style="color:rgba(245,245,245,0.748);font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;"></p>
+        <div class="hero-main">
+          <div id="hero-icon" class="hero-icon"></div>
+          <div class="hero-reading">
+            <div id="hero-temp" class="hero-temp">--°</div>
+            <div id="hero-cond" class="hero-cond">Loading weather…</div>
+            <div id="hero-hilo" class="hero-hilo"></div>
+          </div>
         </div>
 
-        <div class="weather-info flex justify-center items-center mt-10 md:mr-12">
-            <div id="image" class="text-7xl md:text-9xl cursor-pointer">--</div>
-            <div class="ml-4">
-                <h6 class="text-xs md:text-base m-0 px-2.5" style="color:rgba(245,245,245,0.748);font-family:'Trebuchet MS',sans-serif;">TEMPERATURE</h6>
-                <h1 id="temperature" class="text-4xl md:text-6xl px-2.5 m-0" style="font-family:Arial,sans-serif;">--°c</h1>
-                <h1 id="weather-type" class="text-xl md:text-2xl m-0 px-2.5" style="font-family:'Trebuchet MS',sans-serif;">Clear</h1>
-            </div>
-        </div>
+        <p id="hero-summary" class="hero-summary"></p>
+        <p id="updated" class="updated"></p>
+      </section>
+
+      <section class="card hourly" aria-labelledby="hourly-title">
+        <h2 id="hourly-title" class="card-title">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          Next 24 hours
+        </h2>
+        <div id="hourly" class="hourly-strip" tabindex="0" aria-label="Hourly forecast, scroll sideways"></div>
+      </section>
     </div>
 
-    <div class="information flex flex-wrap flex-row justify-center p-5 rounded-2xl bg-white/20 mx-10 gap-x-56 gap-y-10">
+    <!-- 10-day forecast -->
+    <section class="card daily" aria-labelledby="daily-title">
+      <h2 id="daily-title" class="card-title">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        10-day forecast
+      </h2>
+      <ol id="daily" class="daily-list"></ol>
+    </section>
 
-        <div class="info flex flex-col items-center cursor-pointer ">
-            <h6 class="text-sm md:text-base m-0" style="color:rgba(245,245,245,0.748);">
-                <i class="fa-solid fa-temperature-half"></i> FEEL LIKE
-            </h6>
-            <h1 id="feels-like" class="text-xl md:text-3xl m-0">--°c</h1>
-        </div>
+    <!-- detail tiles -->
+    <section id="details" class="details" aria-label="Current weather details"></section>
 
-        <div class="info flex flex-col items-center cursor-pointer ">
-            <h6 class="text-sm md:text-base m-0" style="color:rgba(245,245,245,0.748);">
-                <i class="fa-solid fa-droplet"></i> HUMIDITY
-            </h6>
-            <h1 id="humidity" class="text-xl md:text-3xl m-0">--%</h1>
-        </div>
+    <!-- top cities -->
+    <section class="card cities" aria-labelledby="cities-title">
+      <h2 id="cities-title" class="card-title">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l6-4v16M9 21V3l6 3v15M15 21V10l6 3v8M3 21h18"/></svg>
+        Top cities
+      </h2>
+      <div id="cities" class="city-row"></div>
+    </section>
+  </main>
 
-        <div class="info flex flex-col items-center cursor-pointer">
-            <h6 class="text-sm md:text-base m-0" style="color:rgba(245,245,245,0.748);">
-                <i class="fa-solid fa-wind"></i> WIND SPEED
-            </h6>
-            <h1 id="wind-speed" class="text-xl md:text-3xl m-0">-- km/h</h1>
-        </div>
+  <footer class="footer">
+    Weather and air-quality data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0).
+    No API key is needed.
+  </footer>
 
-        <div class="info flex flex-col items-center cursor-pointer">
-            <h6 class="text-sm md:text-base m-0" style="color:rgba(245,245,245,0.748);">
-                <i class="fa-solid fa-cloud-rain"></i> RAIN
-            </h6>
-            <h1 id="chance-of-rain" class="text-xl md:text-3xl m-0">--%</h1>
-        </div>
-    </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-    <h1 class="text-xl md:text-2xl text-white p-4 flex justify-center">TOP CITIES</h1>
-    
-    <div id="option" class="flex option-gap p-5 overflow-x-auto no-scrollbar" style="scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.3) transparent;">
-    <div id="delhi" class="optioncard flex flex-col items-center rounded-2xl bg-white/20 w-40 h-30 p-5 cursor-pointer" style="flex-shrink:0;">
-        <h1 id="delhi-name" style="font-family:'Trebuchet MS','Lucida Sans Unicode','Lucida Grande','Lucida Sans',Arial,sans-serif;" class="optioncity">DELHI</h1>
-        <div id="delhi-weather" class="optionweather">--</div>
-        <div id="delhi-temperature" class="optiontemperature">--°c</div>
-    </div>
-    <div id="mumbai" class="optioncard flex flex-col items-center rounded-2xl bg-white/20 w-40 h-30 p-5 cursor-pointer" style="flex-shrink:0;">
-        <h1 id="mumbai-name" style="font-family:'Trebuchet MS','Lucida Sans Unicode','Lucida Grande','Lucida Sans',Arial,sans-serif;" class="optioncity">MUMBAI</h1>
-        <div id="mumbai-weather" class="optionweather">--</div>
-        <div id="mumbai-temperature" class="optiontemperature">--°c</div>
-    </div>
-    <div id="kolkata" class="optioncard flex flex-col items-center rounded-2xl bg-white/20 w-40 h-30 p-5 cursor-pointer" style="flex-shrink:0;">
-        <h1 id="kolkata-name" style="font-family:'Trebuchet MS','Lucida Sans Unicode','Lucida Grande','Lucida Sans',Arial,sans-serif;" class="optioncity">KOLKATA</h1>
-        <div id="kolkata-weather" class="optionweather">--</div>
-        <div id="kolkata-temperature" class="optiontemperature">--°c</div>
-    </div>
-
-    <div id="chennai" class="optioncard flex flex-col items-center rounded-2xl bg-white/20 w-40 h-30 p-5 cursor-pointer" style="flex-shrink:0;">
-        <h1 id="chennai-name" style="font-family:'Trebuchet MS','Lucida Sans Unicode','Lucida Grande','Lucida Sans',Arial,sans-serif;" class="optioncity">CHENNAI</h1>
-        <div id="chennai-weather" class="optionweather">--</div>
-        <div id="chennai-temperature" class="optiontemperature">--°c</div>
-    </div>
-
-    <div id="hyderabad" class="optioncard flex flex-col items-center rounded-2xl bg-white/20 w-40 h-30 p-5 cursor-pointer" style="flex-shrink:0;">
-        <h1 id="hyderabad-name" style="font-family:'Trebuchet MS','Lucida Sans Unicode','Lucida Grande','Lucida Sans',Arial,sans-serif;" class="optioncity">HYDERABAD</h1>
-        <div id="hyderabad-weather" class="optionweather">--</div>
-        <div id="hyderabad-temperature" class="optiontemperature">--°c</div>
-    </div>
-
-    <div id="bengaluru" class="optioncard flex flex-col items-center rounded-2xl bg-white/20 w-40 h-30 p-5 cursor-pointer" style="flex-shrink:0;">
-        <h1 id="bengaluru-name" style="font-family:'Trebuchet MS','Lucida Sans Unicode','Lucida Grande','Lucida Sans',Arial,sans-serif;" class="optioncity">BENGALURU</h1>
-        <div id="bengaluru-weather" class="optionweather">--</div>
-        <div id="bengaluru-temperature" class="optiontemperature">--°c</div>
-    </div>
-
-    <div id="chandigarh" class="optioncard flex flex-col items-center rounded-2xl bg-white/20 w-40 h-30 p-5 cursor-pointer" style="flex-shrink:0;">
-        <h1 id="chandigarh-name" style="font-family:'Trebuchet MS','Lucida Sans Unicode','Lucida Grande','Lucida Sans',Arial,sans-serif;" class="optioncity">CHANDIGARH</h1>
-        <div id="chandigarh-weather" class="optionweather">--</div>
-        <div id="chandigarh-temperature" class="optiontemperature">--°c</div>
-    </div>
-
-    <div id="jaipur" class="optioncard flex flex-col items-center rounded-2xl bg-white/20 w-40 h-30 p-5 cursor-pointer" style="flex-shrink:0;">
-        <h1 id="jaipur-name" style="font-family:'Trebuchet MS','Lucida Sans Unicode','Lucida Grande','Lucida Sans',Arial,sans-serif;" class="optioncity">JAIPUR</h1>
-        <div id="jaipur-weather" class="optionweather">--</div>
-        <div id="jaipur-temperature" class="optiontemperature">--°c</div>
-    </div>
-
-    <div id="lucknow" class="optioncard flex flex-col items-center rounded-2xl bg-white/20 w-40 h-30 p-5 cursor-pointer" style="flex-shrink:0;">
-        <h1 id="lucknow-name" style="font-family:'Trebuchet MS','Lucida Sans Unicode','Lucida Grande','Lucida Sans',Arial,sans-serif;" class="optioncity">LUCKNOW</h1>
-        <div id="lucknow-weather" class="optionweather">--</div>
-        <div id="lucknow-temperature" class="optiontemperature">--°c</div>
-    </div>
-
-    <div id="ahmedabad" class="optioncard flex flex-col items-center rounded-2xl bg-white/20 w-40 h-30 p-5 cursor-pointer" style="flex-shrink:0;">
-        <h1 id="ahmedabad-name" style="font-family:'Trebuchet MS','Lucida Sans Unicode','Lucida Grande','Lucida Sans',Arial,sans-serif;" class="optioncity">AHMEDABAD</h1>
-        <div id="ahmedabad-weather" class="optionweather">--</div>
-        <div id="ahmedabad-temperature" class="optiontemperature">--°c</div>
-    </div>
-    </div>
-
-    <script src="script.js"></script>
-    <script src="enhance.js"></script>
+  <script src="js/conditions.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
