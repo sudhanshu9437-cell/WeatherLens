@@ -10,6 +10,7 @@
   --accent: #ffd36b;
   --radius: 22px;
   --theme-color: #1d3a63;
+  --bar: rgba(16, 28, 52, 0.82);
   --font: "Outfit", "Segoe UI", system-ui, -apple-system, sans-serif;
   color-scheme: dark;
 }
@@ -75,10 +76,11 @@ a { color: inherit; }
 .sky--dawn         { background: linear-gradient(175deg, #2b3d7a 0%, #8a6fa8 40%, #f3a07a 75%, #ffd29a 100%); }
 .sky--dusk         { background: linear-gradient(175deg, #1d2357 0%, #6b3f7d 40%, #e0705a 75%, #ffb36b 100%); }
 
-body[data-theme$="day"]  { --theme-color: #2f6fb8; }
-body[data-theme$="night"] { --theme-color: #0e1630; --glass: rgba(255, 255, 255, 0.07); }
-body[data-theme="dawn"], body[data-theme="dusk"] { --theme-color: #6b3f7d; }
+body[data-theme$="day"]  { --theme-color: #2f6fb8; --bar: rgba(24, 74, 140, 0.82); }
+body[data-theme$="night"] { --theme-color: #0e1630; --glass: rgba(255, 255, 255, 0.07); --bar: rgba(8, 13, 30, 0.85); }
+body[data-theme="dawn"], body[data-theme="dusk"] { --theme-color: #6b3f7d; --bar: rgba(52, 36, 86, 0.85); }
 body[data-theme^="snow-day"], body[data-theme^="fog-day"], body[data-theme^="cloudy-day"] { --glass: rgba(20, 30, 45, 0.28); }
+body[data-theme^="snow-day"], body[data-theme^="fog-day"], body[data-theme^="cloudy-day"], body[data-theme^="rain-day"], body[data-theme^="storm-day"] { --bar: rgba(38, 50, 68, 0.86); }
 
 /* decor: sun, moon, clouds, fog */
 .decor-set { position: absolute; inset: 0; opacity: 0; transition: opacity 1.6s ease; }
@@ -169,7 +171,13 @@ body[data-theme^="snow-day"], body[data-theme^="fog-day"], body[data-theme^="clo
   align-items: center;
   gap: 1rem;
   padding: 0.9rem clamp(1rem, 3vw, 2.5rem);
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.22), transparent);
+  /* solid frosted bar: page content scrolls underneath it, not through it */
+  background: var(--bar);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+  transition: background 1.2s ease;
 }
 
 .brand {
@@ -616,7 +624,7 @@ body[data-theme^="snow-day"], body[data-theme^="fog-day"], body[data-theme^="clo
 }
 
 @media (max-width: 760px) {
-  .topbar { flex-wrap: wrap; gap: 0.6rem 0.8rem; padding-top: 0.75rem; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0)); }
+  .topbar { flex-wrap: wrap; gap: 0.6rem 0.8rem; padding-top: 0.75rem; }
   .brand { font-size: 1.2rem; }
   .brand svg { width: 30px; height: 30px; }
   .unit-toggle { margin-left: auto; }
