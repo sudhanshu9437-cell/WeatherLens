@@ -506,10 +506,24 @@ body[data-theme^="snow-day"], body[data-theme^="fog-day"], body[data-theme^="clo
 .compass-needle path { fill: var(--accent); }
 .compass-needle .tail { fill: rgba(255, 255, 255, 0.4); }
 
-.tile--sun { grid-column: span 2; position: relative; }
+/* Desktop: the arc sits to the right of the title and times (spanning both
+   rows), so it adds no height and the tile stays as compact as its neighbours. */
+.tile--sun {
+  grid-column: span 2;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas: "title arc" "value arc" "sub sub";
+  column-gap: 1.2rem;
+}
+.tile--sun .tile-title { grid-area: title; }
+.tile--sun .tile-value { grid-area: value; }
+.tile--sun .tile-sub { grid-area: sub; align-self: end; }
 .sun-times { display: flex; gap: 2rem; font-size: 1.6rem; }
+.sun-times > span { white-space: nowrap; }
 .sun-times small { display: block; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
-.sun-arc { position: absolute; right: 1.35rem; bottom: 2.8rem; width: 46%; max-width: 230px; height: auto; overflow: visible; }
+.tile--sun:has(> .skeleton) { display: flex; flex-direction: column; }
+.sun-arc { grid-area: arc; justify-self: end; align-self: end; width: 100%; max-width: 150px; height: auto; overflow: visible; }
 .sun-arc-track { fill: none; stroke: rgba(255, 255, 255, 0.3); stroke-width: 2; stroke-dasharray: 4 5; }
 .sun-arc-done { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
 .sun-arc-horizon { stroke: rgba(255, 255, 255, 0.35); stroke-width: 1.5; }
@@ -633,6 +647,12 @@ body[data-theme^="snow-day"], body[data-theme^="fog-day"], body[data-theme^="clo
   .tile { min-height: 150px; padding: 1rem; }
   .tile-value { font-size: 1.7rem; }
   .compass { width: 56px; height: 56px; top: 0.8rem; right: 0.8rem; }
+  /* Mobile sun tile: Sunrise above Sunset on the left, the arc filling the
+     space on the right, centred against the two times. */
+  .tile--sun { grid-template-areas: "title title" "value arc" "sub sub"; column-gap: 1rem; }
+  .tile--sun .tile-value { margin-top: 0.8rem; }
+  .sun-times { flex-direction: column; gap: 0.7rem; font-size: 1.35rem; line-height: 1.15; }
+  .sun-arc { max-width: 220px; margin: 0.8rem 0.2rem 0 0; align-self: center; }
   .day-row { grid-template-columns: 4.8rem 2.2rem 2.7rem 2.3rem minmax(40px, 1fr) 2.3rem 12px; gap: 0.4rem; }
   .day-cond { display: none; }
   .hero { padding: 1.3rem; }
@@ -654,7 +674,8 @@ body[data-theme^="snow-day"], body[data-theme^="fog-day"], body[data-theme^="clo
   .hero-hilo { font-size: 0.92rem; }
   .day-row { grid-template-columns: 4.3rem 2rem 2.6rem 2.1rem minmax(30px, 1fr) 2.1rem; padding-inline: 0.1rem; }
   .chev { display: none; }
-  .sun-times { gap: 1.2rem; font-size: 1.3rem; }
+  .sun-times { font-size: 1.25rem; }
+  .sun-arc { max-width: 190px; }
   .tile-sub { font-size: 0.82rem; }
 }
 
